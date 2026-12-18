@@ -71,7 +71,7 @@ const FIRST_DAY = '[["tokucho|0-1","shurui|12","ken|70","kanji|7","narabe|24"],[
     if (k === "kanji") { const y = (t.match(/「(.+)」と読む/) || [])[1]; if (P.ans !== BYY[y] || !P.opts.every(isI)) why.push("書き方の答え"); }
     if (k === "onaji") { if (!s || leakQ(s) || !P.opts.every((o) => isI(o) && !leakQ(T[o])) || P.opts.includes(s.n) || !one((o) => T[o].p === s.p)) why.push("同じ都道府県の答え"); }
     if (k === "chigau") { if (!P.opts.every(isI)) why.push("仲間はずれの答え"); else { const cs = P.opts.map((o) => T[o].c), odd = P.opts.filter((o, i) => cs.filter((c) => c === cs[i]).length === 1); if (odd.length !== 1 || odd[0] !== P.ans || new Set(cs).size !== 2) why.push("仲間はずれの答え"); } }
-    if (k === "kazu") { const ns = P.opts.map((o) => CNT[o]); if (!P.opts.every(isP) || new Set(ns).size !== 4 || CNT[P.ans] !== Math.max(...ns)) why.push("数の答え"); }
+    if (k === "kazu") { const ns = P.opts.map((o) => CNT[o]); if (!P.opts.every(isP) || new Set(ns).size !== 4 || CNT[P.ans] !== Math.max(...ns)) why.push("数の答え"); if (!P.why.includes("いちばん多いのは" + P.ans + "の" + CNT[P.ans])) why.push("数の問題のなぜが答えの県でない"); }
     if (k === "narabe") { const ok = P.opts.filter((o) => { const v = o.split(" → ").map((x) => CNT[full(x)]); return v.length === 3 && v.every((n) => n > 0) && v[0] > v[1] && v[1] > v[2]; }); if (ok.length !== 1 || ok[0] !== P.ans) why.push(`並びの答え（${ok.join("/")}）`); }
     if (k === "kazu" || k === "narabe") { if (P.at.length) why.push("数の問題に品目の札"); }
     else if (!P.at || !P.at.length || P.at.some((i) => !G.ITEMS[i])) why.push("正解のあとの札が無い");

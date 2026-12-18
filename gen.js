@@ -306,7 +306,7 @@
   loop("kazu", 40, (R, id) => { const four = pickN(R, PN, 4), ns = four.map((p) => CNT[p]); if (new Set(ns).size !== 4) return false;
     const top = four.reduce((a, b) => (CNT[b] > CNT[a] ? b : a));
     return add("kazu", id, { scene: Q("次のうち、伝統的工芸品の数がいちばん多い都道府県は？"), opts: four, ans: top, at: [], src: ["list"],
-      why: four.slice().sort((a, b) => CNT[b] - CNT[a]).map((p) => `${short(p)}${CNT[p]}`).join("・") + "（品目）です。いちばん多いのは東京都の23です。" }); });
+      why: four.slice().sort((a, b) => CNT[b] - CNT[a]).map((p) => `${short(p)}${CNT[p]}`).join("・") + `（品目）です。いちばん多いのは${top}の${CNT[top]}です。` }); });
   // 数の多い順に3つ
   const perm3 = (a) => { const [a1, a2, a3] = a; return [[a1, a2, a3], [a3, a2, a1], [a2, a1, a3], [a1, a3, a2]]; };
   loop("narabe", 30, (R, id) => { const three = pickN(R, PN, 3); if (new Set(three.map((p) => CNT[p])).size !== 3) return false;
