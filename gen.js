@@ -185,6 +185,10 @@
   // 例：常滑焼の「六古窯」は信楽焼・備前焼などにも当てはまる。加賀友禅の宮崎友禅斉は京友禅にも当てはまる）
   const MAMEQ = ["西陣織", "置賜紬", "博多織", "弓浜絣", "久米島紬", "九谷焼", "萩焼", "信楽焼"];
   const V2DAY = "2026-11-08";
+  // 2026-12-22 に足した むずかしい3種類（v:3。上級が4種類だけで毎日ほぼ同じだった）。V3DAY より前の日には出さない
+  const V3DAY = "2026-12-25";
+  const sinceOf = (v) => (v >= 3 ? V3DAY : V2DAY);
+  const okOn = (o, date) => !o.v || date >= sinceOf(o.v);
   // 都道府県ごとの指定品目の数（経済産業省の一覧。2つの県にまたがる品目は両方の県に数える）。並びは全国地方公共団体コードの順（北から）
   const PREFS = [
     ["北海道", 2],
@@ -314,6 +318,25 @@
     return add("narabe", id, { scene: Q("伝統的工芸品の数が多い順に、正しく並んでいるのは？"), opts: [good, ...bad], ans: good, at: [], src: ["list"],
       why: ok.map((p) => `${short(p)}（${CNT[p]}品目）`).join("→") + " の順です。" }); });
 
+  // ── むずかしい（v:3。2026-12-25 から。表は上と同じ経済産業省の一覧・青山スクエアの品目ページ）──
+  // 都道府県の仲間はずれ：3つは同じ都道府県、1つだけちがう都道府県
+  loop("kennai", 40, (R, id) => { const x = nl[Math.floor(R() * nl.length)], mates = nl.filter((y) => y.p === x.p); if (mates.length < 3) return false;
+    const three = pickN(R, mates, 3), odd = pickN(R, nl.filter((y) => y.p !== x.p), 1)[0];
+    return add("kennai", id, { scene: Q(`次のうち、${x.p}の伝統的工芸品ではないものは？`), opts: [odd.n, ...three.map((d) => d.n)], ans: odd.n, at: at(odd, ...three), src: [...S(odd, ...three), "list"], v: 3,
+      why: `${odd.n}は${odd.p}です。ほかの3つ（${three.map((d) => d.n).join("・")}）は${x.p}です。` }); });
+  // 同じ種類で都道府県がちがう：4つとも同じ種類、答えだけが指定の都道府県
+  loop("kenshu", 40, (R, id) => { const x = nl[Math.floor(R() * nl.length)], ds0 = nl.filter((y) => y.c === x.c && y.p !== x.p); if (ds0.length < 3) return false;
+    const ds = pickN(R, ds0, 3);
+    return add("kenshu", id, { scene: Q(`次の${x.c}のうち、${x.p}の伝統的工芸品はどれ？`), opts: [x.n, ...ds.map((d) => d.n)], ans: x.n, at: at(x, ...ds), src: [...S(x, ...ds), "list", "gyo"], v: 3,
+      why: `${x.n}が${x.p}です。ほかは、${ds.map((d) => `${d.n}＝${short(d.p)}`).join("・")}です。` }); });
+  // 都道府県の指定品目の数（正解より小さい数の個数を0〜3で同じ割合にして、大きさの真ん中が答えになりやすい手がかりを作らない）
+  loop("kensu", 40, (R, id) => { const p = PN[Math.floor(R() * PN.length)], n = CNT[p], k = Math.floor(R() * 4);
+    if (n - 1 < k) return false;
+    const lo = pickN(R, Array.from({ length: n - 1 }, (_, i) => i + 1), k), hi = pickN(R, Array.from({ length: 6 }, (_, i) => n + 1 + i), 3 - k);
+    const ns = [...lo, n, ...hi].sort((a, b) => a - b), opts = ns.map((v) => v + "品目");
+    return add("kensu", id, { scene: Q(`${p}の伝統的工芸品は、いくつある？`), opts, ans: n + "品目", at: [], src: ["list"], v: 3, fix: 1,
+      why: `${p}は${n}品目です（経済産業大臣の指定。2つの県にまたがる品目は両方に数えます）。` }); });
+
   // 種類：id・難しさ・帳に出す名前・見るところ（ヒント1）
   const KINDS = [
     { id: "bunrui", lv: 0, name: "どの種類", look: "「焼」は陶磁器、「塗」は漆器、「織・紬・絣」は織物が多いです。" },
@@ -329,12 +352,15 @@
     { id: "chigau", lv: 2, name: "仲間はずれ", look: "4つのうち3つが同じ種類です。終わりの字を見くらべましょう。" },
     { id: "kazu", lv: 2, name: "数がいちばん多い", look: "昔から都や大きな町があった所は、工芸品が多い傾向です。" },
     { id: "narabe", lv: 2, name: "数の多い順", look: "まず、いちばん多い都道府県を決めましょう。" },
+    { id: "kennai", lv: 2, v: 3, name: "県のなかま外れ", look: "3つは同じ都道府県です。昔の国や町の名前で分けましょう。" },
+    { id: "kenshu", lv: 2, v: 3, name: "種類と都道府県", look: "どれも同じ種類です。産地の町や昔の国の名前を見ましょう。" },
+    { id: "kensu", lv: 2, v: 3, name: "県の品目の数", look: "昔から都や大きな町があった県・産地が多い県は、品目も多い傾向です。" },
   ];
   B.forEach((q) => { q.lv = KINDS.find((k) => k.id === q.kind).lv; });
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
   const kindsOf = (lv) => KINDS.filter((k) => k.lv === lv).map((k) => k.id);
   // その日に出してよい種類・問題（V2DAY より前の日は、足す前と同じ組み方にする）
-  const kindsOn = (lv, date) => KINDS.filter((k) => k.lv === lv && (!k.v || date >= V2DAY)).map((k) => k.id);
+  const kindsOn = (lv, date) => KINDS.filter((k) => k.lv === lv && okOn(k, date)).map((k) => k.id);
   const BANK = Object.fromEntries(B.map((q) => [q.key, q]));
   const keysOf = (kind) => B.filter((q) => q.kind === kind).map((q) => q.key);
   // key から問題を作る（選び肢の並びは key の種で混ぜる。並びを決めてある種類はそのまま）
@@ -343,17 +369,22 @@
     const k = BY[q.kind], opts = q.fix ? q.opts.slice() : pickN(rng(seedOf(tag)), q.opts, q.opts.length);
     return { tag, kind: q.kind, lv: k.lv, name: k.name, look: k.look, scene: q.scene, text: q.text || "", opts, ans: q.ans, why: q.why, mame: (!q.nomame && q.at && q.at.length === 1 && MAME[ITEMS[q.at[0]].n]) || "", at: q.at, src: q.src.map((s) => (Array.isArray(s) ? s : SRC[s])) };
   }
-  const pickKey = (R, kind, date) => { const ks = B.filter((q) => q.kind === kind && (!q.v || date >= V2DAY)).map((q) => q.key); return ks[Math.floor(R() * ks.length)]; };
+  const pickKey = (R, kind, date) => { const ks = B.filter((q) => q.kind === kind && okOn(q, date)).map((q) => q.key); return ks[Math.floor(R() * ks.length)]; };
   // 今日の5問：やさしい2・ふつう2・むずかしい1（種類は重ねない）。日付の種で決まり、だれでも同じ
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOn(0, date), 2), m = pickN(R, kindsOn(1, date), 2), h = pickN(R, kindsOn(2, date), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOn(0, date), 2), m = pickN(R, kindsOn(1, date), 2), hk = hardKinds(date) || [], h = pickN(R, kindsOn(2, date).filter((x) => !hk.includes(x)), 1);
     return [...e, ...m, ...h].map((k) => pickKey(R, k, date));
   }
+  // 上級の種類（3つ）。V3DAY より前の日は昔のまま（今日のむずかしいと別の種類をでたらめに）。
+  // V3DAY からは、むずかしい種類（7）を日ごとに3つずつ回して選ぶ（hardPick：前の日と重ならない）。今日のむずかしい1問は、そのあとで上級に出ない種類から選ぶ
+  const hardPick = (date, pool, n) => { const p = pool.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); };
+  const hardKinds = (date) => (date >= V3DAY ? hardPick(date, kindsOn(2, date), 3) : null);
   // 上級：むずかしい3問（今日のむずかしいと別の種類）
   function hardTags(date) {
-    const dh = BANK[dailyTags(date)[4]].kind, R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOn(2, date).filter((x) => x !== dh), 3);
+    const R = rng(seedOf("hard:" + date)); let h = hardKinds(date);
+    if (!h) { const dh = BANK[dailyTags(date)[4]].kind; h = pickN(R, kindsOn(2, date).filter((x) => x !== dh), 3); }
     return h.map((k) => pickKey(R, k, date));
   }
-  const G = { KINDS, BY, LV, SRC, ITEMS, FEATS, FEATS2, MAME, MAMEQ, V2DAY, kindsOn, PREFS, CATS, leaks, BANK, keysOf, kindsOf, seedOf, rng, make, dailyTags, hardTags, pickN };
+  const G = { KINDS, BY, LV, SRC, ITEMS, FEATS, FEATS2, MAME, MAMEQ, V2DAY, V3DAY, kindsOn, PREFS, CATS, leaks, BANK, keysOf, kindsOf, seedOf, rng, make, dailyTags, hardTags, pickN };
   if (typeof module === "object" && module.exports) module.exports = G; else root.DENTO = G;
 })(typeof window !== "undefined" ? window : globalThis);
